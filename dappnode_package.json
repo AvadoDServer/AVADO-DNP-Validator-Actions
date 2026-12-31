@@ -1,0 +1,22 @@
+{
+  "name": "validator-actions.avado.dnp.dappnode.eth",
+  "version": "0.1.0",
+  "title": "Validator Actions",
+  "description": "Take ETH out of a compounding Ethereum validator without stopping it, or switch a validator to compounding. You confirm every request in your own wallet.",
+  "avatar": "/ipfs/QmStTak7x3sKVzNdFChw5ijayNnhAvfDX9cq519Dez8jeU",
+  "type": "service",
+  "autoupdate": true,
+  "image": {
+    "volumes": [],
+    "ports": [],
+    "environment": [],
+    "restart": "always"
+  },
+  "author": "AVADO",
+  "license": "GPL-3.0",
+  "dependencies": {},
+  "links": {
+    "OnboardingWizard": "http://validator-actions.my.ava.do",
+    "HomePage": "https://ava.do"
+  }
+}
