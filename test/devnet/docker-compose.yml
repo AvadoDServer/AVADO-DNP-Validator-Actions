@@ -1,0 +1,170 @@
+# Started by up.sh, which passes the settings in .run*/compose.env. Every port is bound to 127.0.0.1 only.
+
+networks:
+  default:
+    name: ${PROJECT}
+    ipam: { config: [{ subnet: "${SUBNET}.0/24" }] }
+
+volumes: { geth: {}, teku: {}, tekuvc: {}, nimbus: {}, lighthouse: {}, prysm: {} }
+
+x-logging: &logging { driver: json-file, options: { max-size: 20m, max-file: "2" } }
+
+services:
+  geth-init:
+    image: ${GETH_IMAGE}
+    command: [--datadir=/data, --state.scheme=path, init, /net/genesis.json]
+    volumes: [geth:/data, "${RUN}/net:/net:ro"]
+
+  geth:
+    image: ${GETH_IMAGE}
+    logging: *logging
+    depends_on: { geth-init: { condition: service_completed_successfully } }
+    command:
+      - --datadir=/data
+      - --networkid=${CHAIN_ID}
+      - --syncmode=full
+      - --nodiscover
+      - --maxpeers=0
+      - --cache=256
+      - --miner.gasprice=1
+      - --http
+      - --http.addr=0.0.0.0
+      - --http.vhosts=*
+      - --http.corsdomain=*
+      - --http.api=admin,net,eth,web3,debug,txpool
+      - --ws
+      - --ws.addr=0.0.0.0
+      - --ws.origins=*
+      - --authrpc.addr=0.0.0.0
+      - --authrpc.vhosts=*
+      - --authrpc.jwtsecret=/jwt/jwtsecret
+    volumes: [geth:/data, "${RUN}/jwt:/jwt:ro"]
+    ports: ["127.0.0.1:${PORTS_18545}:8545", "127.0.0.1:${PORTS_18546}:8546"]
+
+  teku:
+    image: ${TEKU_IMAGE}
+    logging: *logging
+    user: root
+    environment: { JAVA_OPTS: "-Xmx1g" }
+    networks: { default: { ipv4_address: "${SUBNET}.11" } }
+    command:
+      - --network=/net/config.yaml
+      - --genesis-state=/net/genesis.ssz
+      - --data-path=/data
+      - --data-storage-mode=PRUNE
+      - --p2p-enabled=true
+      - --p2p-peer-lower-bound=1
+      - --p2p-advertised-ip=${SUBNET}.11
+      - --p2p-discovery-site-local-addresses-enabled=true
+      - --p2p-subscribe-all-subnets-enabled=true
+      - --p2p-subscribe-all-custody-subnets-enabled=true
+      - --rest-api-enabled=true
+      - --rest-api-interface=0.0.0.0
+      - --rest-api-port=5051
+      - --rest-api-host-allowlist=*
+      - --rest-api-cors-origins=*
+      - --ee-endpoint=http://geth:8551
+      - --ee-jwt-secret-file=/jwt/jwtsecret
+      - --validators-proposer-default-fee-recipient=${FEE_RECIPIENT}
+      - --ignore-weak-subjectivity-period-enabled=true
+      - --log-destination=CONSOLE
+    volumes: [teku:/data, "${RUN}/net:/net:ro", "${RUN}/jwt:/jwt:ro"]
+    ports: ["127.0.0.1:${PORTS_15051}:5051"]
+
+  teku-vc:
+    image: ${TEKU_IMAGE}
+    logging: *logging
+    user: root
+    environment: { JAVA_OPTS: "-Xmx512m" }
+    command:
+      - validator-client
+      - --network=/net/config.yaml
+      - --data-path=/data
+      - --beacon-node-api-endpoint=http://teku:5051
+      - --validators-proposer-default-fee-recipient=${FEE_RECIPIENT}
+      - --validator-keys=/keys/teku-keys:/keys/teku-secrets
+      - --validators-keystore-locking-enabled=false
+      - --validator-api-enabled=true
+      - --validator-api-interface=0.0.0.0
+      - --validator-api-port=5052
+      - --validator-api-host-allowlist=*
+      - --validator-api-bearer-file=/jwt/keymanager-token
+      - --Xvalidator-api-ssl-enabled=false
+      - --Xvalidator-api-unsafe-hosts-enabled=true
+      - --log-destination=CONSOLE
+    volumes: [tekuvc:/data, "${RUN}/net:/net:ro", "${RUN}/keys:/keys:ro", "${RUN}/jwt:/jwt:ro"]
+    ports: ["127.0.0.1:${PORTS_15055}:5052"]
+
+  nimbus:
+    image: ${NIMBUS_IMAGE}
+    logging: *logging
+    user: root
+    networks: { default: { ipv4_address: "${SUBNET}.12" } }
+    command:
+      - --non-interactive=true
+      - --network=/net
+      - --data-dir=/data/db
+      - --nat=extip:${SUBNET}.12
+      - --enr-auto-update=false
+      - --bootstrap-node=${TEKU_ENR}
+      - --num-threads=2
+      - --rest
+      - --rest-address=0.0.0.0
+      - --rest-port=5052
+      - --rest-allow-origin=*
+      - --web3-url=http://geth:8551
+      - --jwt-secret=/jwt/jwtsecret
+    volumes: [nimbus:/data, "${RUN}/net:/net:ro", "${RUN}/jwt:/jwt:ro"]
+    ports: ["127.0.0.1:${PORTS_15052}:5052"]
+
+  lighthouse:
+    image: ${LIGHTHOUSE_IMAGE}
+    logging: *logging
+    networks: { default: { ipv4_address: "${SUBNET}.13" } }
+    command:
+      - lighthouse
+      - beacon_node
+      - --testnet-dir=/net
+      - --datadir=/data
+      - --listen-address=0.0.0.0
+      - --port=9000
+      - --disable-packet-filter
+      - --disable-enr-auto-update
+      - --enable-private-discovery
+      - --enr-address=${SUBNET}.13
+      - --enr-tcp-port=9000
+      - --enr-udp-port=9000
+      - --boot-nodes=${TEKU_ENR}
+      - --target-peers=3
+      - --http
+      - --http-address=0.0.0.0
+      - --http-port=5052
+      - --http-allow-origin=*
+      - --execution-endpoint=http://geth:8551
+      - --execution-jwt=/jwt/jwtsecret
+    volumes: [lighthouse:/data, "${RUN}/net:/net:ro", "${RUN}/jwt:/jwt:ro"]
+    ports: ["127.0.0.1:${PORTS_15053}:5052"]
+
+  prysm:
+    image: ${PRYSM_IMAGE}
+    logging: *logging
+    networks: { default: { ipv4_address: "${SUBNET}.14" } }
+    command:
+      - --accept-terms-of-use=true
+      - --datadir=/data
+      - --chain-config-file=/net/config.yaml
+      - --genesis-state=/net/genesis.ssz
+      - --contract-deployment-block=0
+      - --http-host=0.0.0.0
+      - --http-port=3500
+      - --http-cors-domain=*
+      - --rpc-host=0.0.0.0
+      - --p2p-static-id=true
+      - --p2p-host-ip=${SUBNET}.14
+      - --p2p-colocation-whitelist=0.0.0.0/0
+      - --min-sync-peers=1
+      - --bootstrap-node=${TEKU_ENR}
+      - --execution-endpoint=http://geth:8551
+      - --jwt-secret=/jwt/jwtsecret
+    volumes: [prysm:/data, "${RUN}/net:/net:ro", "${RUN}/jwt:/jwt:ro"]
+    ports: ["127.0.0.1:${PORTS_15054}:3500"]

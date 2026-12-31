@@ -1,0 +1,21 @@
+{
+  "mnemonic": "giant issue aisle success illegal bike spike question tent bar rely arctic volcano long crawl hungry vocal artwork sniff fantasy very lucky have athlete",
+  "accounts": {
+    "feeRecipient":  { "address": "0x8943545177806ED17B9F23F0a21ee5948eCaa776", "privateKey": "0xbcdf20249abf0ed6d944c0288fad489e33f66b3960d9e6229c1cd214ed3bbe31" },
+    "withdrawal":    { "address": "0xE25583099BA105D9ec0A67f5Ae86D90e50036425", "privateKey": "0x39725efee3fb28614de3bacaffe4cc4bd8c436257e2c8bb887c4b5c4be45e76d" },
+    "otherOwner":    { "address": "0x614561D2d143621E126e87831AEF287678B442b8", "privateKey": "0x53321db7c1e331d93a11a41d16f004d7ff63972ec8ec7c25db329728ceeb1710" }
+  },
+  "groups": [
+    { "name": "eth1_32",             "count": 64, "prefix": "0x01", "owner": "withdrawal", "balanceEth": 32.01, "about": "0x01, nothing extra after the first sweep: switch to compounding" },
+    { "name": "compounding_40",      "count": 8,  "prefix": "0x02", "owner": "withdrawal", "balanceEth": 40,   "about": "0x02, 8 ETH can be taken out" },
+    { "name": "compounding_100",     "count": 4,  "prefix": "0x02", "owner": "withdrawal", "balanceEth": 100,  "about": "0x02, 68 ETH can be taken out" },
+    { "name": "compounding_500",     "count": 2,  "prefix": "0x02", "owner": "withdrawal", "balanceEth": 500,  "about": "0x02, more than one epoch of exit churn" },
+    { "name": "compounding_32",      "count": 4,  "prefix": "0x02", "owner": "withdrawal", "balanceEth": 32,   "about": "0x02, only rewards can be taken out" },
+    { "name": "eth1_40",             "count": 4,  "prefix": "0x01", "owner": "withdrawal", "balanceEth": 40,   "about": "0x01 with 8 ETH extra at genesis; the normal sweep pays it out in slot 5" },
+    { "name": "compounding_other",   "count": 2,  "prefix": "0x02", "owner": "otherOwner", "balanceEth": 40,   "about": "0x02 that belongs to another address (accounts.otherOwner)" },
+    { "name": "bls_32",              "count": 2,  "prefix": "0x00", "owner": null,         "balanceEth": 32,   "about": "0x00, no withdrawal address yet" },
+    { "name": "compounding_contract","count": 2,  "prefix": "0x02", "owner": "0x00000000219ab540356cBB839Cbe05303d7705Fa", "balanceEth": 40, "about": "0x02 whose withdrawal address is a contract (the deposit contract)" },
+    { "name": "slashed",             "count": 1,  "prefix": "0x02", "owner": "withdrawal", "balanceEth": 32,   "status": 1, "about": "slashed at genesis" },
+    { "name": "exited",              "count": 1,  "prefix": "0x01", "owner": "withdrawal", "balanceEth": 32,   "status": 2, "about": "exited at genesis" }
+  ]
+}

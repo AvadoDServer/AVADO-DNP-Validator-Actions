@@ -1,0 +1,6 @@
+# AVADO SDK release directories
+build_*
+node_modules
+dist
+.test-build
+.DS_Store
